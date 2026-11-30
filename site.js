@@ -70,7 +70,6 @@ const translations = {
     navContact: "Contact",
     discuss: "Discuss a project",
     heroCredit: "Photo · Olga Timokhova",
-    soundOn: "Turn sound on",
     soundOff: "Turn sound off",
     heroEyebrow: "Junior men's singles · Candidate for Master of Sport",
     heroStatement: "Hear the music.<br>Hold the line.<br><em>Grow.</em>",
@@ -324,7 +323,8 @@ function initHeroOpener() {
   const loadTimeoutMs = 2800;
   let timer;
   let failed = false;
-  let soundEnabled = false;
+  let soundEnabled = true;
+  let cycleStartedAt = 0;
   let playRequest = 0;
   let inView = true;
   let startingSound = false;
@@ -334,40 +334,48 @@ function initHeroOpener() {
     startingSound = false;
     playRequest += 1;
     music.pause();
-    sound.setAttribute("aria-pressed", "false");
+    sound.hidden = true;
+  }
+
+  function isHeroInView() {
+    const rect = hero.getBoundingClientRect();
+    return inView && rect.bottom > 0 && rect.top < window.innerHeight;
   }
 
   function playMusic() {
-    if (!soundEnabled || startingSound || !canAnimate() || !inView) return;
+    if (!soundEnabled || startingSound || !canAnimate()) return;
+    if (!isHeroInView()) {
+      stopMusic();
+      return;
+    }
     const request = ++playRequest;
+    startingSound = true;
     music.currentTime = 0;
-    music.play().catch(() => {
+    music.play().then(() => {
+      if (request !== playRequest) {
+        if (!soundEnabled) music.pause();
+        return;
+      }
+      if (!soundEnabled || !canAnimate() || !isHeroInView()) {
+        stopMusic();
+        return;
+      }
+      const elapsed = (performance.now() - cycleStartedAt) / 1000;
+      if (elapsed >= music.duration) {
+        stopMusic();
+        return;
+      }
+      // A slow audio load must join the current picture, never restart it.
+      if (Math.abs(music.currentTime - elapsed) > .15) music.currentTime = elapsed;
+      startingSound = false;
+      sound.hidden = false;
+    }).catch(() => {
+      // A blocked autoplay is terminal for this document, with a silent loop.
       if (request === playRequest) stopMusic();
     });
   }
 
-  sound.addEventListener("click", () => {
-    if (soundEnabled) {
-      stopMusic();
-      return;
-    }
-    if (!canAnimate() || !inView) return;
-    soundEnabled = true;
-    sound.setAttribute("aria-pressed", "true");
-    // Wait for audible playback before starting the picture on a slow connection.
-    startingSound = true;
-    const request = ++playRequest;
-    music.currentTime = 0;
-    music.play().then(() => {
-      if (request !== playRequest || !soundEnabled) return;
-      startingSound = false;
-      ice.pause();
-      ice.currentTime = 0;
-      playIce();
-    }).catch(() => {
-      if (request === playRequest) stopMusic();
-    });
-  });
+  sound.addEventListener("click", stopMusic);
   music.addEventListener("error", () => {
     stopMusic();
     sound.hidden = true;
@@ -451,7 +459,7 @@ function initHeroOpener() {
     clearTimeout(timer);
     visual.style.setProperty("--opening-duration", ice.duration / speed + "s");
     visual.dataset.opening = "playing";
-    sound.hidden = Boolean(music.error);
+    cycleStartedAt = performance.now();
     playMusic();
   });
   ice.addEventListener("seeked", () => {
@@ -464,7 +472,6 @@ function initHeroOpener() {
   });
   motion.addEventListener("change", () => {
     stopMusic();
-    sound.hidden = motion.matches || failed || Boolean(music.error);
     showPhotograph(true);
   });
   document.addEventListener("visibilitychange", () => {

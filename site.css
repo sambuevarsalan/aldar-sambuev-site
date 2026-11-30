@@ -2458,7 +2458,7 @@ figcaption {
 }
 
 
-/* The opening stays silent until the visitor chooses sound. */
+/* Show a stop control only when conditional autoplay succeeds. */
 .hero-sound {
   display: inline-flex;
   flex-wrap: wrap;
@@ -2475,9 +2475,7 @@ figcaption {
   text-align: left;
   cursor: pointer;
 }
-.hero-sound[hidden],
-.hero-sound[aria-pressed="false"] .hero-sound__on,
-.hero-sound[aria-pressed="true"] .hero-sound__off { display: none; }
+.hero-sound[hidden] { display: none; }
 .hero-sound__credit { font-size: 10px; opacity: .65; }
-.hero-sound__off, .hero-sound__on { text-decoration: underline; text-underline-offset: 4px; }
+.hero-sound > [data-i18n="soundOff"] { text-decoration: underline; text-underline-offset: 4px; }
 .hero-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
