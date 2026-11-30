@@ -32,8 +32,8 @@
   </script>
   <link rel="preload" as="image" href="assets/hero-opening-poster.jpg"
         media="(prefers-reduced-motion: no-preference)">
-  <link rel="stylesheet" href="site.css?v=aldar-hero-loop-20261125">
-  <script defer src="site.js?v=aldar-hero-loop-20261125"></script>
+  <link rel="stylesheet" href="site.css?v=aldar-hero-music-20261130">
+  <script defer src="site.js?v=aldar-hero-music-20261130"></script>
 </head>
 <body>
   <!-- Yandex.Metrika counter -->
@@ -87,6 +87,7 @@
         </div>
         <figcaption data-i18n="heroCredit">Фото · Ольга Тимохова</figcaption>
       </figure>
+      <audio id="hero-music" preload="none" src="assets/hero-music-intro.m4a"></audio>
       <span class="skate-trace skate-trace--one" aria-hidden="true"></span>
 
       <div class="hero-copy">
@@ -98,6 +99,11 @@
           <a class="season-primary" href="#current-season" data-i18n="startResultsLink">Результаты стартов <span aria-hidden="true">↓</span></a>
           <a class="line-link" href="#compare-bad-bunny" data-i18n="compareHeroLink">Сравнить прокаты <span aria-hidden="true">↓</span></a>
         </div>
+        <button class="hero-sound" type="button" aria-pressed="false" aria-controls="hero-music" hidden>
+          <span class="hero-sound__off" data-i18n="soundOn">Включить звук</span>
+          <span class="hero-sound__on" data-i18n="soundOff">Выключить звук</span>
+          <span class="hero-sound__credit">Harry Styles · Sign of the Times</span>
+        </button>
       </div>
 
       <p class="hero-profile" data-i18n="heroProfile">Юниор · КМС · победитель Кубка сильнейших · призёр юниорского Гран-при и московских стартов</p>
