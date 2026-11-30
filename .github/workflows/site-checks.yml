@@ -1,0 +1,22 @@
+name: Site checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  site-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check exact release candidate
+        run: python3 scripts/check_site.py --base "$BASE_SHA" --head "$HEAD_SHA" --brief .github/change-control/2026-11-30-hero-music.md

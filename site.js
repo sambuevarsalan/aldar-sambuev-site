@@ -70,6 +70,8 @@ const translations = {
     navContact: "Contact",
     discuss: "Discuss a project",
     heroCredit: "Photo · Olga Timokhova",
+    soundOn: "Turn sound on",
+    soundOff: "Turn sound off",
     heroEyebrow: "Junior men's singles · Candidate for Master of Sport",
     heroStatement: "Hear the music.<br>Hold the line.<br><em>Grow.</em>",
     heroIntro: "Skating develops where athletic technique meets music and character.",
@@ -313,12 +315,76 @@ function initHeroOpener() {
   const opening = visual.querySelector(".hero-opening");
   const ice = visual.querySelector(".hero-opening-ice");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const music = document.getElementById("hero-music");
+  const sound = document.querySelector(".hero-sound");
+  const hero = document.getElementById("top");
   const speed = .84;
   const photoHoldMs = 4500;
   const returnToIceMs = 650;
   const loadTimeoutMs = 2800;
   let timer;
   let failed = false;
+  let soundEnabled = false;
+  let playRequest = 0;
+  let inView = true;
+  let startingSound = false;
+
+  function stopMusic() {
+    soundEnabled = false;
+    startingSound = false;
+    playRequest += 1;
+    music.pause();
+    sound.setAttribute("aria-pressed", "false");
+  }
+
+  function playMusic() {
+    if (!soundEnabled || startingSound || !canAnimate() || !inView) return;
+    const request = ++playRequest;
+    music.currentTime = 0;
+    music.play().catch(() => {
+      if (request === playRequest) stopMusic();
+    });
+  }
+
+  sound.addEventListener("click", () => {
+    if (soundEnabled) {
+      stopMusic();
+      return;
+    }
+    if (!canAnimate() || !inView) return;
+    soundEnabled = true;
+    sound.setAttribute("aria-pressed", "true");
+    // Wait for audible playback before starting the picture on a slow connection.
+    startingSound = true;
+    const request = ++playRequest;
+    music.currentTime = 0;
+    music.play().then(() => {
+      if (request !== playRequest || !soundEnabled) return;
+      startingSound = false;
+      ice.pause();
+      ice.currentTime = 0;
+      playIce();
+    }).catch(() => {
+      if (request === playRequest) stopMusic();
+    });
+  });
+  music.addEventListener("error", () => {
+    stopMusic();
+    sound.hidden = true;
+  });
+  music.addEventListener("waiting", () => {
+    if (soundEnabled && !startingSound && !music.seeking && music.readyState < 3) stopMusic();
+  });
+  ice.addEventListener("waiting", () => {
+    if (visual.dataset.opening === "playing" && !ice.seeking && ice.readyState < 3) stopMusic();
+  });
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (!inView) stopMusic();
+    });
+    observer.observe(hero);
+  }
 
   function canAnimate() {
     return !failed && !motion.matches && !document.hidden;
@@ -335,6 +401,8 @@ function initHeroOpener() {
 
   function failOpening() {
     failed = true;
+    stopMusic();
+    sound.hidden = true;
     showPhotograph();
   }
 
@@ -346,6 +414,8 @@ function initHeroOpener() {
     }
     document.documentElement.classList.add("hero-opening-enabled");
     visual.dataset.opening = "waiting";
+    // Commit the reset before a cached play() can fire in the same frame.
+    void opening.offsetWidth;
     timer = setTimeout(failOpening, loadTimeoutMs);
     ice.play().catch(() => {
       if (visual.dataset.opening === "waiting") failOpening();
@@ -381,6 +451,8 @@ function initHeroOpener() {
     clearTimeout(timer);
     visual.style.setProperty("--opening-duration", ice.duration / speed + "s");
     visual.dataset.opening = "playing";
+    sound.hidden = Boolean(music.error);
+    playMusic();
   });
   ice.addEventListener("seeked", () => {
     if (visual.dataset.opening === "seeking") returnToIce();
@@ -390,9 +462,19 @@ function initHeroOpener() {
   opening.addEventListener("animationend", event => {
     if (event.target === opening && event.animationName === "resolve-photograph") finishOpening();
   });
-  motion.addEventListener("change", () => showPhotograph(true));
-  document.addEventListener("visibilitychange", () => showPhotograph(true));
-  window.addEventListener("pagehide", () => showPhotograph());
+  motion.addEventListener("change", () => {
+    stopMusic();
+    sound.hidden = motion.matches || failed || Boolean(music.error);
+    showPhotograph(true);
+  });
+  document.addEventListener("visibilitychange", () => {
+    stopMusic();
+    showPhotograph(true);
+  });
+  window.addEventListener("pagehide", () => {
+    stopMusic();
+    showPhotograph();
+  });
   window.addEventListener("pageshow", event => {
     if (event.persisted) showPhotograph(true);
   });
