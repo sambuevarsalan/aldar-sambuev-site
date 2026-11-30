@@ -32,8 +32,8 @@
   </script>
   <link rel="preload" as="image" href="assets/hero-opening-poster.jpg"
         media="(prefers-reduced-motion: no-preference)">
-  <link rel="stylesheet" href="site.css?v=aldar-hero-autoplay-20261130">
-  <script defer src="site.js?v=aldar-hero-autoplay-20261130"></script>
+  <link rel="stylesheet" href="site.css?v=aldar-sound-fallback-20261201">
+  <script defer src="site.js?v=aldar-sound-fallback-20261201"></script>
 </head>
 <body>
   <!-- Yandex.Metrika counter -->
@@ -99,6 +99,13 @@
           <a class="season-primary" href="#current-season" data-i18n="startResultsLink">Результаты стартов <span aria-hidden="true">↓</span></a>
           <a class="line-link" href="#compare-bad-bunny" data-i18n="compareHeroLink">Сравнить прокаты <span aria-hidden="true">↓</span></a>
         </div>
+        <button class="hero-sound-enable" type="button" aria-controls="hero-music" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+            <path d="m16 9 5 6m0-6-5 6"></path>
+          </svg>
+          <span class="hero-sound-enable__label" data-i18n="soundOn">Включить музыку</span>
+        </button>
         <button class="hero-sound" type="button" aria-controls="hero-music" hidden>
           <span data-i18n="soundOff">Выключить звук</span>
           <span class="hero-sound__credit">Harry Styles · Sign of the Times</span>
