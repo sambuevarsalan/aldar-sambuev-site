@@ -60,9 +60,12 @@ def check(args):
         raise ValueError('Missing exact-path release manifest')
     manifest = json.loads(match.group(1))
     allowed = manifest['allowed_paths']
+    read_only = manifest.get('read_only_paths', [])
     if not allowed or len(allowed) > 25 or len(allowed) != len(set(allowed)):
         raise ValueError('Invalid or overbroad allowed paths')
-    for path in allowed:
+    if set(allowed) & set(read_only):
+        raise ValueError('Read-only and mutable paths must be disjoint')
+    for path in allowed + read_only:
         if PurePosixPath(path).is_absolute() or '..' in PurePosixPath(path).parts or '*' in path:
             raise ValueError('Only exact repository-relative paths are allowed')
     if args.brief not in allowed:
@@ -93,8 +96,10 @@ def check(args):
         raise ValueError('Music must use one explicitly controlled audio element')
     if html.audio[0].get('src') != 'assets/hero-music-intro.m4a':
         raise ValueError('Unexpected music selection')
+    if 'assets/hero-music-intro.m4a' not in manifest['asset_sha256']:
+        raise ValueError('Missing selected audio pin')
     for path, expected in manifest['asset_sha256'].items():
-        if path not in allowed or hashlib.sha256(read(path)).hexdigest() != expected:
+        if path not in allowed + read_only or hashlib.sha256(read(path)).hexdigest() != expected:
             raise ValueError('Selected audio digest mismatch: ' + path)
     result = subprocess.run(['node', '--check'], input=read('site.js'), capture_output=True)
     if result.returncode:
