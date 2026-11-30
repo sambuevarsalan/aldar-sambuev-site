@@ -19,6 +19,6 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Check exact release candidate
-        run: python3 scripts/check_site.py --base "$BASE_SHA" --head "$HEAD_SHA" --brief .github/change-control/2026-11-30-hero-autoplay.md
+        run: python3 scripts/check_site.py --base "$BASE_SHA" --head "$HEAD_SHA" --brief .github/change-control/2026-12-01-sound-fallback.md
       - name: Test conditional autoplay lifecycle
         run: node --test tests/hero-autoplay.test.cjs

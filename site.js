@@ -71,6 +71,7 @@ const translations = {
     discuss: "Discuss a project",
     heroCredit: "Photo · Olga Timokhova",
     soundOff: "Turn sound off",
+    soundOn: "Turn music on",
     heroEyebrow: "Junior men's singles · Candidate for Master of Sport",
     heroStatement: "Hear the music.<br>Hold the line.<br><em>Grow.</em>",
     heroIntro: "Skating develops where athletic technique meets music and character.",
@@ -316,6 +317,7 @@ function initHeroOpener() {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const music = document.getElementById("hero-music");
   const sound = document.querySelector(".hero-sound");
+  const soundEnable = document.querySelector(".hero-sound-enable");
   const hero = document.getElementById("top");
   const speed = .84;
   const photoHoldMs = 4500;
@@ -328,6 +330,7 @@ function initHeroOpener() {
   let playRequest = 0;
   let inView = true;
   let startingSound = false;
+  let autoplayBlocked = false;
 
   function stopMusic() {
     soundEnabled = false;
@@ -335,11 +338,23 @@ function initHeroOpener() {
     playRequest += 1;
     music.pause();
     sound.hidden = true;
+    updateSoundFallback();
   }
 
   function isHeroInView() {
     const rect = hero.getBoundingClientRect();
     return inView && rect.bottom > 0 && rect.top < window.innerHeight;
+  }
+
+  function updateSoundFallback() {
+    soundEnable.hidden = !autoplayBlocked || startingSound || !canAnimate()
+      || !isHeroInView() || Boolean(music.error);
+  }
+
+  function rejectMusic(error, request) {
+    if (request !== playRequest) return;
+    autoplayBlocked = error.name === "NotAllowedError";
+    stopMusic();
   }
 
   function playMusic() {
@@ -369,14 +384,41 @@ function initHeroOpener() {
       if (Math.abs(music.currentTime - elapsed) > .15) music.currentTime = elapsed;
       startingSound = false;
       sound.hidden = false;
-    }).catch(() => {
-      // A blocked autoplay is terminal for this document, with a silent loop.
-      if (request === playRequest) stopMusic();
-    });
+    }).catch(error => rejectMusic(error, request));
   }
 
-  sound.addEventListener("click", stopMusic);
+  soundEnable.addEventListener("click", () => {
+    if (!autoplayBlocked || startingSound || !canAnimate() || !isHeroInView() || music.error) return;
+    const request = ++playRequest;
+    soundEnabled = true;
+    startingSound = true;
+    updateSoundFallback();
+    music.currentTime = 0;
+    // Keep play() inside this actual button gesture, including in Safari.
+    music.play().then(() => {
+      if (request !== playRequest) {
+        if (!soundEnabled) music.pause();
+        return;
+      }
+      if (!soundEnabled || !canAnimate() || !isHeroInView()) {
+        stopMusic();
+        return;
+      }
+      autoplayBlocked = false;
+      startingSound = false;
+      updateSoundFallback();
+      ice.pause();
+      ice.currentTime = 0;
+      playIce();
+    }).catch(error => rejectMusic(error, request));
+  });
+
+  sound.addEventListener("click", () => {
+    autoplayBlocked = false;
+    stopMusic();
+  });
   music.addEventListener("error", () => {
+    autoplayBlocked = false;
     stopMusic();
     sound.hidden = true;
   });
@@ -390,6 +432,7 @@ function initHeroOpener() {
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
       if (!inView) stopMusic();
+      else updateSoundFallback();
     });
     observer.observe(hero);
   }
